@@ -17,11 +17,6 @@ void main() {
         expect(result.totalMoves, level.arrows.length);
 
         expect(result.remainingArrows, 0);
-
-        print(
-          'Level ${level.number}: '
-          '${result.totalMoves} moves - Solvable',
-        );
       });
     }
 

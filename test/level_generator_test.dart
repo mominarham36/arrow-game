@@ -120,8 +120,6 @@ void main() {
     test(
       'Generate and validate 10000 levels',
       () {
-        final stopwatch = Stopwatch()..start();
-
         final Set<String> uniquePuzzles = {};
 
         int solvedLevels = 0;
@@ -146,25 +144,10 @@ void main() {
           uniquePuzzles.add(levelSignature(level));
 
           solvedLevels++;
-
-          if (solvedLevels % 1000 == 0) {
-            print('$solvedLevels levels validated...');
-          }
         }
 
-        stopwatch.stop();
-
-        print('-----------------------------');
-        print('Generated levels: $solvedLevels');
-        print('Solvable levels: $solvedLevels');
-        print('Unique puzzles: ${uniquePuzzles.length}');
-        print(
-          'Time taken: '
-          '${stopwatch.elapsedMilliseconds} ms',
-        );
-        print('-----------------------------');
-
         expect(solvedLevels, 10000);
+        expect(uniquePuzzles.length, 10000);
       },
       timeout: const Timeout(Duration(minutes: 10)),
     );

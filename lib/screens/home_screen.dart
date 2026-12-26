@@ -4,6 +4,8 @@ import '../game/game_screen.dart';
 import '../game/level_provider.dart';
 import '../services/progress_service.dart';
 import 'level_selection_screen.dart';
+import 'settings_screen.dart';
+import '../theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -79,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = ArrowFlowPalette.of(context);
+
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -100,7 +104,31 @@ class _HomeScreenState extends State<HomeScreen> {
     final difficulty = _levelProvider.getDifficultyLabel(_highestUnlockedLevel);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: palette.canvas,
+
+      appBar: AppBar(
+        title: Text(
+          'ARROW FLOW',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: palette.mutedInk,
+            letterSpacing: 1.8,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined, size: 24),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
+          ),
+          const SizedBox(width: 12),
+        ],
+      ),
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -110,82 +138,96 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 children: [
                   Container(
-                    width: 110,
-                    height: 110,
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF253455),
-                      borderRadius: BorderRadius.circular(28),
+                      gradient: LinearGradient(
+                        colors: [palette.arrowBlue, palette.turnArrow],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: palette.arrowBlue.withValues(alpha: 0.24),
+                          blurRadius: 24,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.alt_route_rounded,
-                      size: 65,
+                      size: 54,
                       color: Colors.white,
                     ),
                   ),
 
                   const SizedBox(height: 24),
 
-                  const Text(
+                  Text(
                     'Arrow Flow',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                       fontSize: 42,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF253455),
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
 
                   const SizedBox(height: 8),
 
-                  const Text(
+                  Text(
                     'A relaxing logic puzzle',
-                    style: TextStyle(fontSize: 16, color: Colors.blueGrey),
+                    style: TextStyle(fontSize: 16, color: palette.mutedInk),
                   ),
 
                   const SizedBox(height: 40),
 
                   // Progress card
-                  Container(
+                  SizedBox(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE3EAF5),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'YOUR PROGRESS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            letterSpacing: 1.5,
-                            color: Colors.blueGrey,
-                          ),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'YOUR PROGRESS',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    fontSize: 12,
+                                    letterSpacing: 1.5,
+                                    color: palette.mutedInk,
+                                  ),
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            Text(
+                              'Level $_highestUnlockedLevel',
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+
+                            Text(
+                              '${_highestUnlockedLevel - 1}'
+                              ' levels completed',
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            Text(
+                              'Difficulty: $difficulty',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: palette.mutedInk,
+                              ),
+                            ),
+                          ],
                         ),
-
-                        const SizedBox(height: 12),
-
-                        Text(
-                          'Level $_highestUnlockedLevel',
-                          style: const TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF253455),
-                          ),
-                        ),
-
-                        Text(
-                          '${_highestUnlockedLevel - 1}'
-                          ' levels completed',
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Difficulty: $difficulty',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
 

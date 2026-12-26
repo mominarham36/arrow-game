@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class GameResultScreen extends StatelessWidget {
   final bool won;
@@ -29,12 +30,13 @@ class GameResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = ArrowFlowPalette.of(context);
     final clearedArrows = totalArrows - remainingArrows;
 
-    final accentColor = won ? const Color(0xFF16A34A) : Colors.redAccent;
+    final accentColor = won ? palette.success : palette.danger;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: palette.canvas,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -64,10 +66,9 @@ class GameResultScreen extends StatelessWidget {
 
                   Text(
                     won ? 'Level Complete!' : 'Out of Lives',
-                    style: const TextStyle(
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF253455),
+                      fontWeight: FontWeight.w800,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -76,10 +77,7 @@ class GameResultScreen extends StatelessWidget {
 
                   Text(
                     'Level $levelNumber',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Colors.blueGrey,
-                    ),
+                    style: TextStyle(fontSize: 18, color: palette.mutedInk),
                   ),
 
                   const SizedBox(height: 24),
@@ -97,8 +95,8 @@ class GameResultScreen extends StatelessWidget {
                               : Icons.favorite_border,
                           size: 34,
                           color: index < lives
-                              ? Colors.redAccent
-                              : Colors.grey.shade400,
+                              ? palette.danger
+                              : palette.outline,
                         ),
                       ),
                     ),
@@ -107,40 +105,40 @@ class GameResultScreen extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Completion statistics
-                  Container(
+                  SizedBox(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text('Arrows Cleared'),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            const Text('Arrows Cleared'),
 
-                        const SizedBox(height: 10),
+                            const SizedBox(height: 10),
 
-                        Text(
-                          '$clearedArrows / $totalArrows',
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: accentColor,
-                          ),
+                            Text(
+                              '$clearedArrows / $totalArrows',
+                              style: TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.bold,
+                                color: accentColor,
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            LinearProgressIndicator(
+                              value: totalArrows == 0
+                                  ? 0.0
+                                  : clearedArrows / totalArrows,
+                              minHeight: 8,
+                              borderRadius: BorderRadius.circular(10),
+                              color: accentColor,
+                              backgroundColor: palette.outline,
+                            ),
+                          ],
                         ),
-
-                        const SizedBox(height: 14),
-
-                        LinearProgressIndicator(
-                          value: totalArrows == 0
-                              ? 0.0
-                              : clearedArrows / totalArrows,
-                          minHeight: 8,
-                          borderRadius: BorderRadius.circular(10),
-                          color: accentColor,
-                          backgroundColor: Colors.grey.shade200,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
 
@@ -157,7 +155,7 @@ class GameResultScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Text(
                         message,
-                        style: const TextStyle(color: Colors.redAccent),
+                        style: TextStyle(color: palette.danger),
                       ),
                     ),
 

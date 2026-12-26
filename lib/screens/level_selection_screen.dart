@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/game_screen.dart';
 import '../game/level_provider.dart';
 import '../services/progress_service.dart';
+import '../theme/app_theme.dart';
 
 class LevelSelectionScreen extends StatefulWidget {
   final int highestUnlockedLevel;
@@ -65,6 +66,7 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
   }
 
   Widget buildLevelTile(int levelNumber) {
+    final palette = ArrowFlowPalette.of(context);
     final bool completed = levelNumber < _highestUnlockedLevel;
 
     final bool current = levelNumber == _highestUnlockedLevel;
@@ -72,45 +74,54 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
     final bool locked = levelNumber > _highestUnlockedLevel;
 
     final Color backgroundColor = current
-        ? const Color(0xFF3978D5)
+        ? palette.arrowBlue
         : completed
-        ? const Color(0xFFDCEFE4)
-        : const Color(0xFFE7EAF0);
+        ? palette.turnTile
+        : palette.surfaceMuted;
 
     final Color foregroundColor = current
         ? Colors.white
         : completed
-        ? Colors.green.shade800
-        : Colors.blueGrey.shade300;
+        ? palette.success
+        : palette.mutedInk;
 
-    return Material(
-      color: backgroundColor,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    return Semantics(
+      button: !locked,
+      enabled: !locked,
+      label: locked
+          ? 'Level $levelNumber, locked'
+          : current
+          ? 'Level $levelNumber, current level'
+          : 'Level $levelNumber, completed',
+      child: Material(
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(14),
-        onTap: locked ? null : () => openLevel(levelNumber),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '$levelNumber',
-              style: TextStyle(
-                color: foregroundColor,
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: locked ? null : () => openLevel(levelNumber),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '$levelNumber',
+                style: TextStyle(
+                  color: foregroundColor,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Icon(
-              completed
-                  ? Icons.check_circle_outline
-                  : current
-                  ? Icons.play_arrow
-                  : Icons.lock_outline,
-              color: foregroundColor,
-              size: 16,
-            ),
-          ],
+              const SizedBox(height: 3),
+              Icon(
+                completed
+                    ? Icons.check_circle_outline
+                    : current
+                    ? Icons.play_arrow
+                    : Icons.lock_outline,
+                color: foregroundColor,
+                size: 16,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -118,6 +129,7 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = ArrowFlowPalette.of(context);
     final start = _currentPage * levelsPerPage + 1;
 
     final end = start + levelsPerPage - 1;
@@ -133,11 +145,11 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: palette.canvas,
 
       appBar: AppBar(
         title: const Text('Select Level'),
-        backgroundColor: const Color(0xFFF5F7FB),
+        backgroundColor: Colors.transparent,
       ),
 
       body: SafeArea(
@@ -148,10 +160,23 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    '${_highestUnlockedLevel - 1}'
-                    ' levels completed',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.auto_awesome, color: palette.arrowBlue),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${_highestUnlockedLevel - 1} levels completed',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
 
@@ -162,10 +187,10 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                       for (final group in groups.entries) ...[
                         Text(
                           group.key,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF253455),
+                            color: palette.ink,
                           ),
                         ),
 

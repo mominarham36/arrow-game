@@ -3,8 +3,10 @@ import 'game_engine.dart';
 import 'dart:async';
 import 'level_provider.dart';
 import '../services/progress_service.dart';
+import '../services/feedback_service.dart';
 import 'puzzle_solver.dart';
 import '../screens/game_result_screen.dart';
+import '../theme/app_theme.dart';
 
 class GameScreen extends StatefulWidget {
   final int? initialLevel;
@@ -19,6 +21,7 @@ class _GameScreenState extends State<GameScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _moveController;
   final ProgressService _progressService = ProgressService();
+  final FeedbackService _feedbackService = FeedbackService();
 
   bool _isLoadingProgress = true;
 
@@ -71,20 +74,21 @@ class _GameScreenState extends State<GameScreen>
   @override
   void dispose() {
     _moveController.dispose();
+    unawaited(_feedbackService.dispose());
     super.dispose();
   }
 
-  Color getDifficultyColor(String difficulty) {
+  Color getDifficultyColor(String difficulty, ArrowFlowPalette palette) {
     return switch (difficulty) {
-      'Tutorial' => Colors.blueGrey,
-      'Beginner' => Colors.green,
-      'Easy' => Colors.teal,
-      'Medium' => Colors.orange,
-      'Hard' => Colors.redAccent,
-      'Expert' => Colors.deepPurple,
-      'Master' => Colors.indigo,
-      'Challenging' => Colors.deepOrange,
-      _ => Colors.grey,
+      'Tutorial' => palette.mutedInk,
+      'Beginner' => palette.success,
+      'Easy' => palette.turnArrow,
+      'Medium' => palette.warning,
+      'Hard' => palette.danger,
+      'Expert' => palette.arrowBlue,
+      'Master' => palette.ink,
+      'Challenging' => palette.warning,
+      _ => palette.mutedInk,
     };
   }
 
@@ -120,7 +124,7 @@ class _GameScreenState extends State<GameScreen>
 
   String message = 'Release the arrows through their exits.';
 
-  void undoMove() {
+  Future<void> undoMove() async {
     if (isAnimating || _isUsingHint || _isSavingProgress || !engine.canUndo) {
       return;
     }
@@ -131,6 +135,8 @@ class _GameScreenState extends State<GameScreen>
         message = 'Last move restored!';
       }
     });
+
+    await _feedbackService.undoUsed();
   }
 
   void restartGame() {
@@ -262,6 +268,10 @@ class _GameScreenState extends State<GameScreen>
 
         message = 'Tap the highlighted arrow.';
       });
+
+      if (remaining != null) {
+        await _feedbackService.hintUsed();
+      }
     } catch (error) {
       if (!mounted) return;
 
@@ -341,6 +351,12 @@ class _GameScreenState extends State<GameScreen>
       _isSavingProgress = engine.isWon;
     });
 
+    if (move.success) {
+      await _feedbackService.release(completesLevel: engine.isWon);
+    } else {
+      await _feedbackService.blocked(losesLevel: engine.isLost);
+    }
+
     // Save progress after level completion.
     if (engine.isWon) {
       final completedLevel = engine.levelNumber;
@@ -352,23 +368,12 @@ class _GameScreenState extends State<GameScreen>
       setState(() {
         _isSavingProgress = false;
       });
-
-      if (engine.isWon) {
-        final completedLevel = engine.levelNumber;
-
-        await _saveProgress(completedLevel + 1);
-
-        if (!mounted) return;
-
-        setState(() {
-          _isSavingProgress = false;
-        });
-      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = ArrowFlowPalette.of(context);
     if (_isLoadingProgress) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -394,13 +399,13 @@ class _GameScreenState extends State<GameScreen>
     }
     final difficulty = _levelProvider.getDifficultyLabel(engine.levelNumber);
 
-    final difficultyColor = getDifficultyColor(difficulty);
+    final difficultyColor = getDifficultyColor(difficulty, palette);
     return PopScope(
       canPop: !_isSavingProgress && !_isUsingHint,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FB),
+        backgroundColor: palette.canvas,
 
-        appBar: AppBar(backgroundColor: const Color(0xFFF5F7FB), elevation: 0),
+        appBar: AppBar(),
 
         body: SafeArea(
           child: Center(
@@ -410,26 +415,40 @@ class _GameScreenState extends State<GameScreen>
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'Arrow Flow',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF253455),
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontSize: 32, fontWeight: FontWeight.w800),
                     ),
 
                     const SizedBox(height: 24),
 
-                    Text(
-                      'LEVEL ${engine.levelNumber}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'LEVEL ${engine.levelNumber}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.8,
+                            color: palette.mutedInk,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Icon(Icons.circle, size: 6, color: difficultyColor),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${engine.arrows.length} arrows left',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: palette.mutedInk,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
 
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -452,27 +471,27 @@ class _GameScreenState extends State<GameScreen>
 
                     const SizedBox(height: 16),
 
-                    // Lives
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        GameEngine.maxLives,
-                        (index) => Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            index < engine.lives
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: Colors.redAccent,
-                            size: 30,
-                          ),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.favorite_rounded, color: palette.danger),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${engine.lives}/${GameEngine.maxLives} lives',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    Text('Remaining arrows: ${engine.arrows.length}'),
 
                     const SizedBox(height: 20),
 
@@ -481,28 +500,34 @@ class _GameScreenState extends State<GameScreen>
                       aspectRatio: 1,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          return GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTapDown: (details) {
-                              handleTap(
-                                details.localPosition,
-                                constraints.maxWidth,
-                              );
-                            },
-                            child: AnimatedBuilder(
-                              animation: _moveController,
-                              builder: (context, child) {
-                                return CustomPaint(
-                                  painter: BoardPainter(
-                                    engine,
-                                    activeMove: _activeMove,
-                                    progress: _moveController.value,
-                                    hintCell: _hintCell,
-                                  ),
-                                  child: child,
+                          return Semantics(
+                            label:
+                                'Puzzle board, level ${engine.levelNumber}, '
+                                '${engine.arrows.length} arrows remaining',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (details) {
+                                handleTap(
+                                  details.localPosition,
+                                  constraints.maxWidth,
                                 );
                               },
-                              child: const SizedBox.expand(),
+                              child: AnimatedBuilder(
+                                animation: _moveController,
+                                builder: (context, child) {
+                                  return CustomPaint(
+                                    painter: BoardPainter(
+                                      engine,
+                                      palette: palette,
+                                      activeMove: _activeMove,
+                                      progress: _moveController.value,
+                                      hintCell: _hintCell,
+                                    ),
+                                    child: child,
+                                  );
+                                },
+                                child: const SizedBox.expand(),
+                              ),
                             ),
                           );
                         },
@@ -518,10 +543,10 @@ class _GameScreenState extends State<GameScreen>
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: engine.isWon
-                            ? Colors.green
+                            ? palette.success
                             : engine.isLost
-                            ? Colors.red
-                            : Colors.blueGrey,
+                            ? palette.danger
+                            : palette.mutedInk,
                       ),
                     ),
 
@@ -594,6 +619,8 @@ class BoardPainter extends CustomPainter {
 
   final GameEngine engine;
 
+  final ArrowFlowPalette palette;
+
   final MovePreview? activeMove;
 
   final double progress;
@@ -602,6 +629,7 @@ class BoardPainter extends CustomPainter {
 
   BoardPainter(
     this.engine, {
+    this.palette = ArrowFlowPalette.light,
     this.activeMove,
     this.progress = 0.0,
     this.hintCell,
@@ -609,8 +637,8 @@ class BoardPainter extends CustomPainter {
 
   Color arrowColor(ArrowColor color) {
     return switch (color) {
-      ArrowColor.blue => const Color(0xFF3978D5),
-      ArrowColor.amber => const Color(0xFFE5A029),
+      ArrowColor.blue => palette.arrowBlue,
+      ArrowColor.amber => palette.arrowAmber,
     };
   }
 
@@ -660,12 +688,12 @@ class BoardPainter extends CustomPainter {
     // Board background
     canvas.drawRRect(
       RRect.fromRectAndRadius(boardRect, const Radius.circular(16)),
-      Paint()..color = Colors.white,
+      Paint()..color = palette.board,
     );
 
     // Grid
     final gridPaint = Paint()
-      ..color = const Color(0xFFE5E9F0)
+      ..color = palette.grid
       ..strokeWidth = 1;
 
     for (int i = 0; i <= engine.boardSize; i++) {
@@ -697,7 +725,7 @@ class BoardPainter extends CustomPainter {
           ),
           const Radius.circular(10),
         ),
-        Paint()..color = const Color(0xFFDDF3EF),
+        Paint()..color = palette.turnTile,
       );
 
       drawArrow(
@@ -705,7 +733,7 @@ class BoardPainter extends CustomPainter {
         center,
         entry.value,
         cellSize * 0.45,
-        const Color(0xFF159A8C),
+        palette.turnArrow,
       );
     }
 
@@ -780,14 +808,14 @@ class BoardPainter extends CustomPainter {
       // Yellow highlight background.
       canvas.drawRRect(
         highlightRect,
-        Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.35),
+        Paint()..color = palette.hint.withValues(alpha: 0.25),
       );
 
       // Highlight border.
       canvas.drawRRect(
         highlightRect,
         Paint()
-          ..color = Colors.amber
+          ..color = palette.hint
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5,
       );

@@ -1,30 +1,56 @@
-// // This is a basic Flutter widget test.
-// //
-// // To perform an interaction with a widget in your test, use the WidgetTester
-// // utility in the flutter_test package. For example, you can send tap and scroll
-// // gestures. You can also use WidgetTester to find child widgets in the widget
-// // tree, read text, and verify that the values of widget properties are correct.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-// import 'package:flutter/material.dart';
-// import 'package:flutter_test/flutter_test.dart';
+import 'package:arrow_flow/main.dart';
+import 'package:arrow_flow/services/settings_controller.dart';
 
-// import 'package:arrow_flow/main.dart';
+void main() {
+  setUp(() async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    await SettingsController.instance.setDarkMode(false);
+  });
 
-// void main() {
-//   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-//     // Build our app and trigger a frame.
-//     await tester.pumpWidget(const MyApp());
+  tearDown(() {
+    SharedPreferencesAsyncPlatform.instance = null;
+  });
 
-//     // Verify that our counter starts at 0.
-//     expect(find.text('0'), findsOneWidget);
-//     expect(find.text('1'), findsNothing);
+  testWidgets('Arrow Flow app opens the home screen', (tester) async {
+    await tester.pumpWidget(const ArrowFlowApp());
+    await tester.pumpAndSettle();
 
-//     // Tap the '+' icon and trigger a frame.
-//     await tester.tap(find.byIcon(Icons.add));
-//     await tester.pump();
+    expect(find.text('Arrow Flow'), findsOneWidget);
+    expect(find.text('Select Level'), findsOneWidget);
+  });
 
-//     // Verify that our counter has incremented.
-//     expect(find.text('0'), findsNothing);
-//     expect(find.text('1'), findsOneWidget);
-//   });
-// }
+  testWidgets('home navigation opens level selection', (tester) async {
+    await tester.pumpWidget(const ArrowFlowApp());
+    await tester.pumpAndSettle();
+
+    final selectLevel = find.widgetWithText(OutlinedButton, 'Select Level');
+    await tester.ensureVisible(selectLevel);
+    await tester.tap(selectLevel);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select Level'), findsOneWidget);
+    expect(find.text('Beginner'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+  });
+
+  testWidgets('settings switches the application to dark theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ArrowFlowApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark Mode'));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+  });
+}
